@@ -10,6 +10,14 @@
 
 - **mattpocock-skills** (Claude Code plugin, enabled in `.claude/settings.json` via the `mattpocock` marketplace → [mattpocock/skills](https://github.com/mattpocock/skills), MIT) — 27 engineering/productivity skills, namespaced as `mattpocock-skills:<name>`: grilling (`grill-me`, `grill-with-docs`), `to-spec` / `to-tickets` / `implement`, `tdd`, `diagnosing-bugs`, `code-review`, `domain-modeling`, `codebase-design`, `improve-codebase-architecture`, `prototype`, `research`, `handoff`, `teach`, `writing-for-agents`, and more. Run `/mattpocock-skills:setup-matt-pocock-skills` once per repo before using the tracker-based flows.
 
+## MiniMax H3-Tiny (skill + vendored ComfyUI nodes)
+
+`.claude/skills/minimax-h3-tiny/` is a skill for running [H3-Tiny](https://github.com/fuyi25/MiniMax-H3-Tiny), a structurally pruned MiniMax H3 (joint video + synchronized audio generation, 33B -> 17B with no training, 14B after distillation), in ComfyUI or with its diffusers script. It vendors the upstream ComfyUI custom nodes (`comfyui-nodes/__init__.py`: *H3-Tiny Few-Step Loader* and *H3-Tiny Few-Step Sigmas*, plus an INT8 Triton fix) at commit `408d92a`, Apache-2.0 (`LICENSE`, `NOTICE` in the folder), and adds `scripts/install_comfyui_nodes.sh /path/to/ComfyUI [--copy]` to link them into `custom_nodes/`. Only the nodes are vendored; the model weights are on Hugging Face (`H3-Tiny/*`) under the MiniMax H3 Community License, and inference needs an NVIDIA GPU (~17 GB VRAM for the INT8 DiT in ComfyUI, ~110 GB or `--offload` for the diffusers script).
+
+## Agency Agents (283 subagents, vendored)
+
+`.claude/agents/agency-*.md` are the 283 specialist subagents from [msitarzewski/agency-agents](https://github.com/msitarzewski/agency-agents) at commit `8ae6164`, MIT (`.claude/THIRD_PARTY_NOTICE_agency-agents_LICENSE`), across 18 divisions: academic, design, engineering, finance, game-development, gis, healthcare, marketing, paid-media, product, project-management, research, sales, security, spatial-computing, specialized, support and testing. This is what upstream's `./scripts/install.sh --tool claude-code` copies into `~/.claude/agents/`, kept in the repo instead so cloud sessions get them. Files are prefixed `agency-` to keep them apart from the other vendored agents, and upstream's `Code Reviewer` is renamed `Agency Code Reviewer` because this repo already has a `code-reviewer` agent; the files are otherwise unchanged. Ask for one by name, for example "use the Frontend Developer agent to build a React component". Only 17 declare `tools:` (Read/Write/Edit/WebFetch/WebSearch, 7 also Bash); the rest inherit the session's tools.
+
 ## Agent Reach (reference note, not vendored)
 
 Notes on [Panniantong/Agent-Reach](https://github.com/Panniantong/Agent-Reach), based on its GitHub repository page and README (source README is in Chinese; this is a summary/translation).

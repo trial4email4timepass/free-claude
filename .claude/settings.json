@@ -70,9 +70,16 @@
         "source": "github",
         "repo": "mattpocock/skills"
       }
+    },
+    "android-cli-plugin": {
+      "source": {
+        "source": "github",
+        "repo": "android/android-cli-plugin"
+      }
     }
   },
   "enabledPlugins": {
+    "android-cli@android-cli-plugin": true,
     "codex@openai-codex": true,
     "financial-analysis@claude-for-financial-services": true,
     "investment-banking@claude-for-financial-services": true,
