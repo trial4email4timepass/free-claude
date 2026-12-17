@@ -1139,3 +1139,41 @@ MIT; see `.claude/THIRD_PARTY_NOTICE_agency-agents_LICENSE`.
 
 Use: "Use the Frontend Developer agent to …". To update, re-run the upstream
 installer with `CLAUDE_CONFIG_DIR=<tmp>` and copy the files back with the prefix.
+
+## Design, animation and memory plugins (pinned)
+
+`.claude-plugin/marketplace.json` lists five more upstream plugins. Nothing is
+vendored; each entry is pinned to a commit, so upstream changes only arrive
+when the `sha` is bumped.
+
+| Entry | Upstream | License | Pinned commit | What it adds |
+|---|---|---|---|---|
+| `gemini-skills` | [google-gemini/gemini-skills](https://github.com/google-gemini/gemini-skills) | Apache-2.0 | `657b8b7` (v2.14.0) | 5 skills for building with the Gemini API |
+| `gsap-skills` | [greensock/gsap-skills](https://github.com/greensock/gsap-skills) | MIT | `aed9cfd` (v1.0.0) | 9 GSAP skills: core, timelines, ScrollTrigger, plugins |
+| `motion-skills` | [iart-ai/motion-skills](https://github.com/iart-ai/motion-skills) | MIT | `eaa7341` (v2.0.0) | Core motion-graphics pack (kinetic type, data-viz, explainers, WebGL, Manim). Its 19 extra packs live in other repos and are not listed. |
+| `thedotmack-mem` | [thedotmack/claude-mem](https://github.com/thedotmack/claude-mem) (`plugin/`) | Apache-2.0 | `3ad456c` (v17.13.0) | Cross-session memory: hooks, a search MCP server, memory skills |
+| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (`plugin/`) | Apache-2.0 | `476a2f7` (v4.13.16) | Frontend design-quality skill and commands |
+
+```
+claude plugin marketplace add trial4email4timepass/free-claude
+claude plugin install gsap-skills@free-claude   # or any entry above
+```
+
+`thedotmack-mem` is upstream's `claude-mem` plugin, listed under another name
+because Claude Code reserves plugin names that start with `claude-`.
+
+**Know what runs before enabling these.** The three skill packs are
+instructions only. The other two register hooks:
+
+- **`thedotmack-mem`** hooks `Setup`, `SessionStart`, `UserPromptSubmit`,
+  `PreToolUse`, `PostToolUse` (every tool), `Stop`, `SubagentStop` and
+  `SessionEnd`. It runs a local worker that records your prompts and tool
+  activity into `~/.claude-mem`, injects past context at session start, and
+  starts a Node stdio MCP server (`mcp-search`). Cloud sync is opt-in, but
+  anonymous usage analytics are **on by default**; turn them off with
+  `npx claude-mem telemetry disable`.
+- **`impeccable`** runs its bundled `skills/impeccable/scripts/impeccable`
+  script on `SessionStart`, on `PostToolUse` for `Edit|Write` (to check edited
+  files), and on `Stop`.
+
+To update any entry, review the upstream diff, then change its `sha`.
