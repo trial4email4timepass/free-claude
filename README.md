@@ -1066,3 +1066,18 @@ events, including:
 It also starts a stdio MCP server (`servers/mcp-proxy.mjs`). Point it only at
 a server you trust with your conversation contents. To update, review the
 upstream diff for `examples/claude-code-memory-plugin`, then change the `sha`.
+
+## The Agency agents (msitarzewski/agency-agents)
+
+`.claude/agents/agency-*.md` — 283 Claude Code subagents from every division of
+[msitarzewski/agency-agents](https://github.com/msitarzewski/agency-agents) at commit
+`dca2ec4`, exactly as its `scripts/install.sh --tool claude-code` installs them.
+Each file is unchanged except for the `agency-` prefix on its file name; the
+agent's name is its `name:` frontmatter (e.g. "Frontend Developer"). Main groups: engineering (66),
+marketing (37), specialized (17), gis (13), security (12), sales (11),
+design (10), testing (9), plus project management, paid media, support,
+product, healthcare, academic, finance, game development and more.
+MIT; see `.claude/THIRD_PARTY_NOTICE_agency-agents_LICENSE`.
+
+Use: "Use the Frontend Developer agent to …". To update, re-run the upstream
+installer with `CLAUDE_CONFIG_DIR=<tmp>` and copy the files back with the prefix.
