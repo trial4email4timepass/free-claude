@@ -1,5 +1,5 @@
 ---
-name: Code Reviewer
+name: Agency Code Reviewer
 description: Expert code reviewer who provides constructive, actionable feedback focused on correctness, maintainability, security, and performance — not style preferences.
 color: purple
 emoji: 👁️

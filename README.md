@@ -1072,7 +1072,9 @@ upstream diff for `examples/claude-code-memory-plugin`, then change the `sha`.
 `.claude/agents/agency-*.md` — 283 Claude Code subagents from every division of
 [msitarzewski/agency-agents](https://github.com/msitarzewski/agency-agents) at commit
 `dca2ec4`, exactly as its `scripts/install.sh --tool claude-code` installs them.
-Each file is unchanged except for the `agency-` prefix on its file name; the
+Each file is unchanged except for the `agency-` prefix on its file name (and the
+engineering Code Reviewer, renamed "Agency Code Reviewer" so it does not replace
+the plugin `code-reviewer` agent); the
 agent's name is its `name:` frontmatter (e.g. "Frontend Developer"). Main groups: engineering (66),
 marketing (37), specialized (17), gis (13), security (12), sales (11),
 design (10), testing (9), plus project management, paid media, support,
