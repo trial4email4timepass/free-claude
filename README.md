@@ -4,89 +4,118 @@
 
 - **create-plan** (`.claude/skills/create-plan/`) — turns a coding request into a single, read-only, actionable plan. Ported from [openai/skills](https://github.com/openai/skills)'s `skills/.experimental/create-plan` (as of commit `a511969`, the last commit before it was removed upstream in [`ea6b206`](https://github.com/openai/skills/commit/ea6b206c683087da5b503f5ac9d7202b326ac6bb)). Licensed under Apache License 2.0; see `.claude/skills/create-plan/LICENSE.txt`.
 
-## What it is
+- **arena** (`.claude/skills/arena/`) — `/arena [--quick | --agents N] [--seed S] <task>`: when an answer isn't good enough, runs N sub-agents (default 100, `--quick` = 16) on the same task with different strategy cards, then a single-elimination bracket with a rubric-scoring judge until one solution survives. Bookkeeping via a stdlib-only `bracket.py` (state in `.arena/` in the cwd). Vendored from [Jakeschincariol/arena-skill](https://github.com/Jakeschincariol/arena-skill) at commit `df07b8e`; MIT, see `.claude/skills/arena/LICENSE`. Note: the default 100-agent run is token-heavy — prefer `--quick`.
 
-DeerFlow (**D**eep **E**xploration and **E**fficient **R**esearch **Flow**) is an open-source, long-horizon "super agent" harness. It orchestrates sub-agents, memory, and sandboxes — via tools and extensible skills — to research, code, and create over tasks that can run from minutes to hours.
+- **brigade-\*** (`.claude/skills/brigade-*/`, 55 skills) — the skill library from [spinabot/brigade](https://github.com/spinabot/brigade) (a self-hosted multi-agent app; only its `skills/` folder is vendored, not the app), at commit `4c2a18f`, MIT (`LICENSE` in each folder). Each skill is renamed `brigade-<name>` to avoid clashes; upstream `obsidian`, `oracle`, `skill-creator` and `xurl` were skipped because this repo already has skills by those names, and `coding-agent` was deliberately left out because it tells the agent to launch Claude Code/Codex with permissions bypassed (`bypassPermissions`, `--dangerously-skip-permissions`, `--yolo`). Most skills wrap an external CLI (listed under `metadata.brigade.requires.bins` in each SKILL.md) that must be installed first, several are macOS-only (`apple-notes`, `imsg`, `peekaboo`, `things-mac`, …), and a few (`oauth-setup`, `session-logs`, `taskflow`, `canvas`, `node-connect`, `healthcheck`, `model-usage`, `voice-call`) reference Brigade runtime tools and only fully work inside Brigade.
+
+- **mattpocock-skills** (Claude Code plugin, enabled in `.claude/settings.json` via the `mattpocock` marketplace → [mattpocock/skills](https://github.com/mattpocock/skills), MIT) — 27 engineering/productivity skills, namespaced as `mattpocock-skills:<name>`: grilling (`grill-me`, `grill-with-docs`), `to-spec` / `to-tickets` / `implement`, `tdd`, `diagnosing-bugs`, `code-review`, `domain-modeling`, `codebase-design`, `improve-codebase-architecture`, `prototype`, `research`, `handoff`, `teach`, `writing-for-agents`, and more. Run `/mattpocock-skills:setup-matt-pocock-skills` once per repo before using the tracker-based flows.
+
+## Agent Reach (reference note, not vendored)
+
+Notes on [Panniantong/Agent-Reach](https://github.com/Panniantong/Agent-Reach), based on its GitHub repository page and README (source README is in Chinese; this is a summary/translation).
+
+### What it is
+
+Agent Reach is an open-source **capability layer** (not a wrapper) that gives AI coding agents (Claude Code, OpenClaw, Cursor, Windsurf, etc.) one-command internet access — reading, searching, and browsing across 16 platforms. It doesn't reimplement readers itself: it selects, installs, and health-checks the current best upstream tool/CLI/MCP server for each platform, and lets the agent call that tool directly.
 
 - License: MIT
-- Site: [deerflow.tech](https://deerflow.tech)
-- Stack: Python (backend) + Node.js (frontend)
-- ~81.8k stars / ~11.3k forks at time of writing; #1 on GitHub Trending following the v2 launch (Feb 28, 2026)
+- Language: Python 3.10+
+- Version: 1.5.0 (kept in sync across `pyproject.toml`, `__init__.py`, `tests/test_cli.py`)
+- Contact: pnt01@foxmail.com · [@Neo_Reidlab](https://x.com/Neo_Reidlab)
 
-**Important:** v2.0 is a ground-up rewrite and shares no code with v1. The original Deep Research framework is preserved on the `1.x` branch (still open to contributions); active development is on `2.0`.
+**Important — PyPI name collision:** `pip install agent-reach` resolves to an unrelated package (`jgalea/agent-reach`) that squats the name on PyPI. Always install from the real project's GitHub source (see below).
 
-## Core capabilities
+### Why it exists
 
-- **Sub-agents** — decomposes long-horizon tasks across coordinated agents
-- **Sandbox execution** — Docker/container, provisioner, or E2B-backed sandboxes for isolated code/tool execution
-- **Long-term memory** — persistent memory store surfaced in Settings
-- **Skills & tools** — extensible skill system (`.agent/skills`) plus MCP server integration
-- **Message gateway** — a Gateway service that owns the agent runtime, SSE streaming, and run lifecycle (including multi-worker coordination via Redis/Postgres)
-- **IM channel integrations** and **Claude Code integration** (OAuth-backed CLI provider support)
+Agents are generally good at coding/writing/project work but hit a wall the moment they need to read the live internet: no YouTube captions, no free Twitter search, 403s from Reddit's anonymous API, login walls on Xiaohongshu, anti-scraping blocks on Bilibili, noisy raw HTML instead of clean text, paid-or-mediocre web search, etc. Each platform needs its own tool, its own auth, its own workaround — Agent Reach turns "get an agent internet-capable" into a single sentence handed to the agent.
 
-## Sister projects
+### Supported platforms
 
-- **LLM Space** — a desktop tool for prototyping agent ideas, inspecting harness steps, replaying failures, and benchmarking performance.
-- **InfoQuest** — an intelligent search/crawling toolset from BytePlus, newly integrated into DeerFlow (free online experience available).
+| Platform | Works out of the box | Unlocked after config |
+|---|---|---|
+| Web | Read any page (Jina Reader) | — |
+| YouTube | Caption extraction + video search (yt-dlp) | — |
+| RSS/Atom | Read any feed (feedparser) | — |
+| Full-web search | — | Semantic search via Exa (auto-configured over MCP, free, no key) |
+| GitHub | Read public repos + search (gh CLI) | Private repos, open Issues/PRs, fork |
+| Twitter/X | Read a single tweet | Search, timeline, long-form posts |
+| Bilibili | Search + video details (bili-cli, no login) | Captions (via OpenCLI) |
+| Reddit | — (no zero-config path; anonymous API is blocked) | Search + read posts/comments (OpenCLI browser session, or rdt-cli + cookies) |
+| Facebook | — | Search, pages, feed, groups (OpenCLI, reuses desktop Chrome session) |
+| Instagram | — | User search, profiles, recent posts, Explore (OpenCLI) |
+| Xiaohongshu (RedNote) | — | Search, read, comment (OpenCLI reuses existing Chrome session; MCP/legacy tools use Cookie-Editor export) |
+| LinkedIn | Public pages via Jina Reader | Profile details, company pages, job search |
+| Boss Zhipin (招聘) | Connectivity check (CDP) | Job search + full JD text (dedicated Chrome, manual login) |
+| V2EX | Hot posts, node posts, post detail + replies, user info | — |
+| Xueqiu (雪球) | Stock quotes, search, hot posts/rankings | — |
+| Xiaoyuzhou podcast | — | Audio-to-text via Whisper transcription (free key) |
 
-## Getting started
+Users don't need to memorize configuration steps — telling the agent "help me configure X" walks through what's needed.
 
-### One-line agent setup
+### Design philosophy
 
-For coding agents (Claude Code, Codex, Cursor, Windsurf, etc.):
+Each channel (`agent_reach/channels/*.py`) is an ordered list of **primary + fallback backends** that are *actually probed* at runtime (not just checked for existence on `$PATH`); the first fully-working one is selected, and `agent-reach doctor` reports which backend is currently active for every platform, with a fix suggestion if something's broken. When an upstream tool gets rate-limited or blocked (e.g. Bilibili's anti-scraping killed yt-dlp in June 2026 → switched to bili-cli), Agent Reach swaps the backend without the user touching anything.
 
-> Help me clone DeerFlow if needed, then bootstrap it for local development by following https://raw.githubusercontent.com/bytedance/deer-flow/main/Install.md
+Current backend choices per channel: Jina Reader (web), twitter-cli → OpenCLI (Twitter), OpenCLI → rdt-cli (Reddit), OpenCLI (Facebook/Instagram/Xiaohongshu), yt-dlp (YouTube), bili-cli → OpenCLI → search API (Bilibili), Exa via mcporter (search), gh CLI (GitHub), feedparser (RSS), mcp-server-linkedin → Jina Reader (LinkedIn).
 
-### Manual quick start
+### Installing
 
-```bash
-git clone https://github.com/bytedance/deer-flow.git
-cd deer-flow
-make setup   # interactive wizard: LLM provider, web search, sandbox/bash/file-write prefs
+Hand the agent this one-liner and it does the rest:
+
+```
+Help me install Agent Reach: https://raw.githubusercontent.com/Panniantong/agent-reach/main/docs/install.md
 ```
 
-`make setup` writes a minimal `config.yaml` and `.env`. Use `make doctor` to validate the setup, and `make config` for the full config template (`config.example.yaml`) if you want to hand-edit things like CLI-backed providers, OpenRouter, or subagent runtime caps.
+To update an existing install:
 
-### Running it
+```
+Help me update Agent Reach: https://raw.githubusercontent.com/Panniantong/agent-reach/main/docs/update.md
+```
 
-Two supported paths, each with a dev and prod mode:
+`agent-reach install` defaults to a **read-only environment check** — it does not install system packages or write config unless `--system` is explicitly passed. `--dry-run` previews every action with no changes.
 
-| | Local | Docker |
-|---|---|---|
-| Dev | `make dev` (hot-reload) | `make docker-start` |
-| Prod | `make start` | `make up` |
+```bash
+# Dev install
+pip install -e .
 
-- Docker is the recommended path, especially for a persistent server (Linux + Docker preferred over macOS/Windows for that use case).
-- Local dev requires Node.js 22+, pnpm, uv, and nginx (`make check` verifies these) and a valid `config.yaml` (from `make setup`).
-- Default access URL: `http://localhost:2026`.
+# From the real GitHub source (never PyPI's `agent-reach`)
+pipx install https://github.com/Panniantong/agent-reach/archive/main.zip
 
-## Deployment sizing
+# Safe, read-only check
+agent-reach install --env=auto
+agent-reach doctor
+```
 
-| Target | Starting point | Recommended |
-|---|---|---|
-| Local eval / `make dev` | 4 vCPU, 8 GB RAM, 20 GB SSD | 8 vCPU, 16 GB RAM |
-| Docker dev / `make docker-start` | 4 vCPU, 8 GB RAM, 25 GB SSD | 8 vCPU, 16 GB RAM |
-| Long-running server / `make up` | 8 vCPU, 16 GB RAM, 40 GB SSD | 16 vCPU, 32 GB RAM |
+Only run `agent-reach install --env=auto --system` (installs system tools like `gh`/`mcporter`, writes config) after explicit user approval in the current conversation — same for any `agent-reach configure ...` command that stores cookies/API keys.
 
-These cover DeerFlow itself; a self-hosted LLM needs its own sizing.
+Uninstall: `agent-reach uninstall` (clears `~/.agent-reach/`, agent skill files, and mcporter's MCP config); `--dry-run` to preview, `--keep-config` to remove skill files only.
 
-## Production notes worth knowing
+### Security notes
 
-- The Gateway keeps active runs in-process, so production defaults to a **single worker** (`GATEWAY_WORKERS=1`). Multi-worker setups require Postgres, a Redis stream bridge, run-ownership heartbeats, and a DB-backed event store.
-- Persistent deployments configure `database.backend` as `sqlite` or `postgres`, shared across the LangGraph checkpointer/store and DeerFlow's own data.
-- Login uses HttpOnly session cookies; "keep me signed in" only extends sessions over HTTPS or localhost HTTP. Passwords are never stored client-side.
-- The bundled nginx endpoint is same-origin by default; split-origin browser clients need `GATEWAY_CORS_ORIGINS` set explicitly.
+- Credentials (cookies, tokens) live only in `~/.agent-reach/config.yaml`, mode 600, never uploaded.
+- Cookie-based platforms (Twitter, Xiaohongshu, Reddit, Facebook, Instagram) carry ban risk from automated access — the project recommends using a **dedicated secondary account**, never a primary one.
+- Twitter only accepts cookies the user manually exports via Cookie-Editor; Agent Reach does not perform Xiaohongshu login or read its browser cookies. OpenCLI only reuses a Chrome session the user already has and controls.
+- Fully open source; `--dry-run` previews all install/uninstall actions.
 
-## Support & diagnostics
+### Repo layout (upstream project)
 
-`make doctor` for setup checks; `make support-bundle` generates an issue summary, an AI-assist draft, and an optional redacted evidence zip for filing GitHub issues.
+```
+agent_reach/
+├── cli.py            # CLI entry point (argparse)
+├── core.py           # Core read/search routing logic
+├── config.py         # Config management (YAML, env vars)
+├── doctor.py         # Diagnostics engine
+├── channels/         # One file per platform, each extends BaseChannel
+├── integrations/mcp_server.py
+├── skill/            # OpenClaw skill files
+└── guides/           # Usage guides
+tests/                 # pytest suite
+config/mcporter.json   # MCP tool config
+```
 
-## Links
+Conventions: Python 3.10+ with type hints; each channel implements `can_handle(url)`, `read(url)`, `search(query)`, `check()`; never modify upstream open-source tools' internals — only route/call them; version string must match across `pyproject.toml`, `__init__.py`, and `tests/test_cli.py`.
 
-- Website: https://deerflow.tech
-- Repo: https://github.com/bytedance/deer-flow
-- Docs: see the repo's `docs/` directory
-- Security policy and Code of Conduct are published in the repo
+Links: [github.com/Panniantong/Agent-Reach](https://github.com/Panniantong/Agent-Reach) · [Agent Skills Hub](https://agentskillshub.top/) · [AtomGit mirror](https://atomgit.com/qq_51337814/Agent-Reach)
 
 ## Superpowers skills framework
 
@@ -545,6 +574,46 @@ must be installed and running for the tools to resolve. OpenDesign also has
 its own plugin spec + registry (`plugins/spec/`, `plugins/registry/`) for
 authoring and publishing OD plugins, separate from Claude Code's.
 
+## REA — Reverse Engineer Anything (MCP server + skill)
+
+[morluto/rea](https://github.com/morluto/rea) (MIT) lets Claude investigate apps without their source:
+native binaries via Hopper or bring-your-own Ghidra, Electron/JavaScript bundles, managed PE assemblies,
+and user-owned browser pages, with evidence records for each conclusion.
+
+- **MCP server** — `rea` in `.mcp.json`, run as `npx -y rea-agents@3.2.1 mcp` (stdio, 114 tools).
+  Needs Node.js 22.19+ or 24.11+. To update, review the upstream changelog and change the pinned version.
+- **Skill** — `.claude/skills/reverse-engineer-anything/`, copied from upstream `skills/` at commit
+  `405732a` (release 3.2.1); `LICENSE.txt` included. It routes each target type to the right REA tool.
+
+Analysis runs locally. Native-binary analysis needs Hopper or Ghidra installed on your machine
+(`npx rea-agents setup` can configure Hopper); JavaScript, Electron and browser tools work without them.
+
+## Run Claude Code on free models
+
+- [`claude-on-openrouter/`](claude-on-openrouter) — OpenRouter `:free` models (Nemotron, Laguna, Qwen, …), no proxy needed.
+- [`claude-on-nim/`](claude-on-nim) — NVIDIA NIM free models through a local LiteLLM proxy.
+
+## free-llm-api (authored skill)
+
+`.claude/skills/free-llm-api/` is an authored skill (upstream ships no `SKILL.md`) distilled from
+[RealTask/free-llm-api](https://github.com/RealTask/free-llm-api) (MIT, snapshot `f2bb6dd`; `LICENSE.txt`
+included): a catalog of free-tier AI APIs (Google AI Studio, Groq, Cerebras, OpenRouter, Mistral,
+Cloudflare Workers AI, NVIDIA NIM, GitHub Models, Cohere, Hugging Face) for chat, coding, embeddings,
+speech, and images, with per-provider limits, env vars, and OpenAI-compatible base URLs. It recommends a
+primary + fallback provider for a use case and gives a working `openai`-SDK call plus a fallback chain.
+
+Only the catalog is used, not the upstream Python package: several of the package's hard-coded base URLs
+don't match the providers' documented endpoints (Groq, Cerebras, NVIDIA, GitHub Models), so the skill's
+`references/providers.md` uses corrected ones. Limits are a June 2026 snapshot and change without notice.
+
+`references/freellm-directory.md` adds a wider, newer directory distilled from
+[open-free-llm-api/awesome-freellm-apis](https://github.com/open-free-llm-api/awesome-freellm-apis) (MIT,
+snapshot `c2bd37c`, data 2026-10-03; `LICENSE-awesome-freellm-apis.txt` included), which mirrors
+[freellm.net](https://freellm.net): 30 providers with base URLs, signup requirements, notable free models, and
+limits, plus coding-tool config. Native-only base URLs (Gemini, Cohere, Ollama Cloud) are swapped for their
+OpenAI-compatible ones, and upstream's Claude Code example (pointing `ANTHROPIC_BASE_URL` at OpenAI-compatible
+endpoints, which Claude Code can't speak) is replaced with Anthropic-compatible-endpoint and proxy options.
+
 ## jev-ultrafast (authored skill)
 
 `.claude/skills/jev-ultrafast/` is an authored skill (not vendored — upstream ships no `SKILL.md` or
@@ -562,6 +631,75 @@ The skill documents setup (`git clone` + `uv sync` + `TYPESAFE_API_KEY`/`TEXT_MO
 Chrome via Browser Harness), the CLI inspector (`uv run jev`), the library usage pattern (`Agent(url,
 goal)`), and the point upstream itself makes: a `DONE` state is not proof of success and must be
 independently verified.
+
+## OmniRoute (reference note, not vendored)
+
+[diegosouzapw/OmniRoute](https://github.com/diegosouzapw/OmniRoute) (MIT) is
+a self-hosted AI gateway: one OpenAI-compatible endpoint
+(`http://localhost:20128/v1`) in front of hundreds of LLM providers, with
+quota-aware fallback, routing strategies, and prompt compression. Like the
+notes above, it's a full Node.js application you run yourself, not a Claude
+Code plugin, so there's nothing here to vendor into `.claude/`.
+
+- There's no official hosted gateway — `gateway.omniroute.dev` does not
+  resolve. You run your own instance (laptop, VPS, Fly/Docker); the project
+  site is [omniroute.online](https://omniroute.online/).
+- Install: `npm install -g omniroute` (then `omniroute` serves gateway +
+  dashboard on port 20128) or the multi-arch Docker image
+  `diegosouzapw/omniroute`. `omniroute doctor` diagnoses providers/ports.
+- Also exposes an MCP server (`omniroute --mcp` over stdio, or HTTP at
+  `/api/mcp/stream`), A2A, webhooks, and a remote CLI
+  (`omniroute connect <host>`) with scoped `read`/`write`/`admin` tokens.
+- **Not wired into this repo on purpose.** Pointing Claude Code at it means
+  every prompt and file you send goes through that gateway, and a dead
+  `ANTHROPIC_BASE_URL` in the committed `.claude/settings.json` would break
+  every session here. Set it per-machine instead, only for an instance you
+  run or trust. Cloud (claude.ai/code) sessions can't reach your
+  `localhost`; they'd need a public HTTPS URL allowed by the environment's
+  network policy.
+
+```bash
+docker run -d --name omniroute --restart unless-stopped \
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data \
+  diegosouzapw/omniroute:latest
+
+# Route Claude Code through it (your machine only):
+export ANTHROPIC_BASE_URL=http://localhost:20128/v1
+export ANTHROPIC_API_KEY=<your OmniRoute key>
+
+# Or just give Claude Code OmniRoute's management tools over MCP:
+claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream
+```
+
+## agent-scripts (full vendor, skills only)
+
+This repo also vendors [steipete/agent-scripts](https://github.com/steipete/agent-scripts)
+(MIT, `.claude/THIRD_PARTY_NOTICE_agent-scripts_LICENSE`) — Peter
+Steinberger's shared agent instructions (`AGENTS.MD`), workflow skills, and
+small helper scripts, snapshot of upstream `d15557c`.
+
+- `.claude/vendor/agent-scripts/` — an unmodified copy of the upstream repo
+  (minus `.git`). This is the source of truth.
+- **Skills** — 52 of the upstream skills are surfaced into
+  `.claude/skills/<name>/` as plain copies. Many are tuned to Peter's own
+  setup (macOS, Swift/Xcode, OpenClaw, Codex, 1Password, his Mac fleet) and
+  call CLIs that aren't installed here; they only trigger when a task
+  matches their description, so unused ones are inert.
+- **Not surfaced:**
+  - `frontend-design` — this repo already ships Anthropic's `frontend-design`
+    skill; the upstream copy is kept in the vendor dir only.
+  - `codex-first` — its description routes *all* Claude Code implementation,
+    fixing, rebasing and PR landing to Codex CLI (OpenAI). That's a global
+    behavior change, not a task skill, so it's vendored but deliberately not
+    loaded. Copy it into `.claude/skills/` yourself if you want that.
+  - 15 skills upstream are symlinks into sibling repos on Peter's machine
+    (`../../agent-skills/…`, `../../wacli/…`, etc.: `autoreview`,
+    `behavior-validator`, `birdclaw`, `crabbox`, `discrawl`, `gitcrawl`,
+    `gog`, `graincrawl`, `handoff`, `imsg`, `peekaboo`, `session-viewer`,
+    `slacrawl`, `wacli`, `wacrawl`). They dangle outside his workspace, so
+    they're omitted.
+- `hooks/pre-commit` (runs upstream's `scripts/validate-skills`) is vendored
+  but not wired into this repo's git hooks or `.claude/settings.json`.
 
 ## trending-claude-skills marketplace
 
@@ -984,3 +1122,20 @@ change the `sha`.
 For MCP-only use (no hooks), Cognee also ships `cognee-mcp` — run it with
 `python src/server.py --transport http` from `cognee/cognee-mcp` and add it
 with `claude mcp add cognee -t http http://localhost:8000/mcp`.
+
+## The Agency agents (msitarzewski/agency-agents)
+
+`.claude/agents/agency-*.md` — 283 Claude Code subagents from every division of
+[msitarzewski/agency-agents](https://github.com/msitarzewski/agency-agents) at commit
+`dca2ec4`, exactly as its `scripts/install.sh --tool claude-code` installs them.
+Each file is unchanged except for the `agency-` prefix on its file name (and the
+engineering Code Reviewer, renamed "Agency Code Reviewer" so it does not replace
+the plugin `code-reviewer` agent); the
+agent's name is its `name:` frontmatter (e.g. "Frontend Developer"). Main groups: engineering (66),
+marketing (37), specialized (17), gis (13), security (12), sales (11),
+design (10), testing (9), plus project management, paid media, support,
+product, healthcare, academic, finance, game development and more.
+MIT; see `.claude/THIRD_PARTY_NOTICE_agency-agents_LICENSE`.
+
+Use: "Use the Frontend Developer agent to …". To update, re-run the upstream
+installer with `CLAUDE_CONFIG_DIR=<tmp>` and copy the files back with the prefix.
